@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#081019">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LMC Trader">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <title>Latino Market Club · Remote Console</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div>
+          <h1>Latino Market Club</h1>
+          <p>Agent Trader · Remote Console <span id="version">v1.8.12.2</span></p>
+        </div>
+      </div>
+      <div class="status-row">
+        <span id="liveBadge" class="pill neutral"><i></i><b>CONNECTING</b></span>
+        <span id="authBadge" class="pill neutral"><i></i><b>AUTH CHECK</b></span>
+        <span class="pill locked"><i></i><b>LIVE ORDERS LOCKED</b></span>
+      </div>
+    </header>
+
+    <main>
+      <section id="view-live" class="view active" data-view="live">
+        <div id="alertStrip" class="alert-strip hidden"></div>
+
+        <div class="hero-grid">
+          <article class="metric-card primary">
+            <span class="eyebrow">QQQ</span>
+            <strong id="qqqPrice">—</strong>
+            <small id="qqqMeta">Waiting for live quote</small>
+          </article>
+          <article class="metric-card">
+            <span class="eyebrow">Decision</span>
+            <strong id="decision">BOOTING</strong>
+            <small id="decisionMeta">Engine starting</small>
+          </article>
+          <article class="metric-card">
+            <span class="eyebrow">Data Gate</span>
+            <strong id="dataGate">WAIT</strong>
+            <small id="dataGateMeta">Validating stream and context</small>
+          </article>
+          <article class="metric-card">
+            <span class="eyebrow">Position</span>
+            <strong id="positionState">FLAT</strong>
+            <small id="positionStateMeta">No open paper trade</small>
+          </article>
+        </div>
+
+        <article id="positionCard" class="panel position-panel flat">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">Active position & risk</span>
+              <h2 id="positionTitle">No open position</h2>
+              <p id="positionSubtitle">The engine is waiting for a qualified setup.</p>
+            </div>
+            <div id="positionPnl" class="pnl-value">$0.00</div>
+          </div>
+          <div id="positionMetrics" class="position-metrics">
+            <div><span>Side</span><b>—</b></div>
+            <div><span>Contracts</span><b>—</b></div>
+            <div><span>Entry</span><b>—</b></div>
+            <div><span>Current bid</span><b>—</b></div>
+            <div><span>Stop</span><b>—</b></div>
+            <div><span>R multiple</span><b>—</b></div>
+            <div><span>Time</span><b>—</b></div>
+            <div><span>Defense</span><b>—</b></div>
+          </div>
+        </article>
+
+        <article class="panel chart-panel">
+          <div class="panel-head compact">
+            <div>
+              <span class="eyebrow">Live chart</span>
+              <h2>QQQ developing 1-minute candle</h2>
+            </div>
+            <button id="chartToggle" class="text-button" type="button">Hide</button>
+          </div>
+          <div id="chartWrap" class="chart-wrap"><canvas id="chart" width="1200" height="520"></canvas></div>
+        </article>
+
+        <div class="two-column">
+          <article class="panel">
+            <div class="panel-head compact"><div><span class="eyebrow">Tradable contracts</span><h2>Current selections</h2></div></div>
+            <div class="contract-grid">
+              <div class="contract call">
+                <div class="contract-head"><span>CALL</span><b id="callSymbol">Awaiting selection</b></div>
+                <div id="callReason" class="contract-reason">Waiting for the option selector.</div>
+                <div class="contract-values"><div><span>Bid</span><b id="callBid">—</b></div><div><span>Ask</span><b id="callAsk">—</b></div><div><span>Age</span><b id="callAge">—</b></div></div>
+              </div>
+              <div class="contract put">
+                <div class="contract-head"><span>PUT</span><b id="putSymbol">Awaiting selection</b></div>
+                <div id="putReason" class="contract-reason">Waiting for the option selector.</div>
+                <div class="contract-values"><div><span>Bid</span><b id="putBid">—</b></div><div><span>Ask</span><b id="putAsk">—</b></div><div><span>Age</span><b id="putAge">—</b></div></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head compact"><div><span class="eyebrow">Session</span><h2>Managed + shadow testing</h2></div></div>
+            <span class="subsection-label">Managed execution</span>
+            <div class="summary-grid">
+              <div><span>Today P&amp;L</span><b id="todayPnl">$0.00</b></div>
+              <div><span>Managed today</span><b id="managedToday">0 / 25</b></div>
+              <div><span>Total P&amp;L</span><b id="totalPnl">$0.00</b></div>
+              <div><span>Win rate</span><b id="winRate">0.0%</b></div>
+            </div>
+            <span class="subsection-label shadow-label">Unlimited shadow research</span>
+            <div class="summary-grid">
+              <div><span>Open episodes</span><b id="shadowOpen">0</b></div>
+              <div><span>Closed episodes</span><b id="shadowClosed">0</b></div>
+              <div><span>Shadow P&amp;L</span><b id="shadowPnl">$0.00</b></div>
+              <div><span>Win rate</span><b id="shadowWinRate">0.0%</b></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-trades" class="view" data-view="trades">
+        <div class="section-title"><span class="eyebrow">Journal</span><h2>Recent paper trades</h2><p>Completed and active trades from the shared Agent Trader database.</p></div>
+        <div class="performance-grid">
+          <article><span>Total P&amp;L</span><b id="journalTotalPnl">$0.00</b></article>
+          <article><span>Expectancy</span><b id="expectancy">$0.00</b></article>
+          <article><span>Profit factor</span><b id="profitFactor">—</b></article>
+          <article><span>Max drawdown</span><b id="maxDrawdown">$0.00</b></article>
+        </div>
+        <div id="tradeList" class="list-stack"><div class="empty">No paper trades yet.</div></div>
+      </section>
+
+      <section id="view-activity" class="view" data-view="activity">
+        <div class="section-title"><span class="eyebrow">Activity</span><h2>Engine event log</h2><p>Entries, exits, stop changes and safety events.</p></div>
+        <div id="eventList" class="timeline"><div class="empty">No events yet.</div></div>
+      </section>
+
+      <section id="view-health" class="view" data-view="health">
+        <div class="section-title"><span class="eyebrow">System</span><h2>Engine health</h2><p>Remote monitoring only. The trading engine continues without this browser.</p></div>
+        <div class="health-grid">
+          <article class="panel"><span class="eyebrow">Engine</span><strong id="healthEngine">—</strong><small id="healthEngineMeta">—</small></article>
+          <article class="panel"><span class="eyebrow">Schwab authorization</span><strong id="healthAuth">—</strong><small id="healthAuthMeta">Token lifecycle unavailable</small></article>
+          <article class="panel"><span class="eyebrow">QQQ quote age</span><strong id="healthQuote">—</strong><small>Executable market freshness</small></article>
+          <article class="panel"><span class="eyebrow">Streamer freshness</span><strong id="healthStream">—</strong><small>Last WebSocket message age</small></article>
+          <article class="panel"><span class="eyebrow">Chart freshness</span><strong id="healthChart">—</strong><small>Latest candle-book update</small></article>
+          <article class="panel"><span class="eyebrow">Context age</span><strong id="healthContext">—</strong><small>Higher-timeframe REST freshness</small></article>
+          <article class="panel"><span class="eyebrow">REST cycle</span><strong id="healthRest">—</strong><small>Latest broker context refresh</small></article>
+          <article class="panel"><span class="eyebrow">Decision latency</span><strong id="healthLatency">—</strong><small>Latest engine evaluation</small></article>
+          <article class="panel"><span class="eyebrow">Average CPU</span><strong id="healthCpu">—</strong><small>Remote-console process average</small></article>
+          <article class="panel"><span class="eyebrow">Memory</span><strong id="healthMemory">—</strong><small>Maximum resident memory</small></article>
+          <article class="panel"><span class="eyebrow">Remote uptime</span><strong id="healthUptime">—</strong><small>Console server uptime</small></article>
+        </div>
+        <article class="panel blockers-panel">
+          <div class="panel-head compact"><div><span class="eyebrow">Data gate detail</span><h2 id="blockerTitle">Checking</h2></div></div>
+          <div id="blockerList" class="blocker-list"><div>Engine starting</div></div>
+        </article>
+      </section>
+
+      <section id="view-more" class="view" data-view="more">
+        <div class="section-title"><span class="eyebrow">Remote access</span><h2>Phone setup</h2><p>This console is private to devices signed into your Tailscale network.</p></div>
+        <article class="panel action-panel">
+          <div><span class="eyebrow">Notifications</span><h2>Trade and health alerts</h2><p id="notificationStatus">Notifications are off.</p></div>
+          <button id="enableNotifications" class="primary-button" type="button">Enable alerts</button>
+        </article>
+        <article class="panel action-panel">
+          <div><span class="eyebrow">Schwab authorization</span><h2 id="moreAuthTitle">Checking token lifecycle</h2><p id="moreAuthDetail">The Mac will show when re-authorization is due.</p><small id="moreAuthAction">Use REAUTHORIZE_SCHWAB.command on the Mac when requested.</small></div>
+        </article>
+        <article class="panel action-panel">
+          <div><span class="eyebrow">Home Screen</span><h2>Install like an app</h2><p>In Safari, tap Share and choose <b>Add to Home Screen</b>. Open it from the new LMC icon.</p></div>
+        </article>
+        <article class="panel info-panel">
+          <div><span>Remote URL</span><b id="remoteUrl">Current secure address</b></div>
+          <div><span>Access scope</span><b>TAILNET ONLY</b></div>
+          <div><span>Execution</span><b>SIMULATED · LIVE LOCKED</b></div>
+          <div><span>Browser requirement</span><b>Not required for the engine</b></div>
+        </article>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Remote console navigation">
+      <button class="nav-button active" data-target="live" type="button"><span>●</span><b>Live</b></button>
+      <button class="nav-button" data-target="trades" type="button"><span>▤</span><b>Trades</b></button>
+      <button class="nav-button" data-target="activity" type="button"><span>↯</span><b>Activity</b></button>
+      <button class="nav-button" data-target="health" type="button"><span>♥</span><b>Health</b></button>
+      <button class="nav-button" data-target="more" type="button"><span>•••</span><b>More</b></button>
+    </nav>
+  </div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

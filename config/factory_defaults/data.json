@@ -1,0 +1,29 @@
+{
+  "primary_symbol": "QQQ",
+  "spx_proxy_symbol": "SPY",
+  "market_health_symbols": [
+    "QQQ",
+    "SPY",
+    "DIA",
+    "IWM"
+  ],
+  "vix_quote_symbols": [
+    "$VIX",
+    "VIX"
+  ],
+  "one_minute_lookback_days": 5,
+  "five_minute_lookback_days": 10,
+  "include_extended_hours": false,
+  "minimum_candles": 20,
+  "max_one_minute_candle_age_seconds": 180,
+  "max_five_minute_candle_age_seconds": 600,
+  "max_price_deviation_percent": 0.5,
+  "notes": "Decision Architecture v2 uses monthly, weekly, daily, 4h, 1h, 30m, 15m, 5m, 2m and 1m context. Regular-session indicators remain separate from the extended-hours feed used for premarket levels.",
+  "structure_pivot_left_bars": 2,
+  "structure_pivot_right_bars": 2,
+  "thirty_minute_lookback_days": 60,
+  "daily_lookback_days": 1100,
+  "premarket_levels_enabled": true,
+  "extended_hours_lookback_days": 3,
+  "higher_timeframe_refresh_seconds": 300
+}

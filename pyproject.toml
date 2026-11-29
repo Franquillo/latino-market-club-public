@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lmc-agent-trader"
+version = "1.8.12.14"
+description = "Event-driven QQQ options paper-trading engine with Schwab WebSocket streaming, persistent market structure, live cockpit, replay, and hard safety controls."
+requires-python = ">=3.11,<3.14"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"

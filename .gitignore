@@ -1,0 +1,55 @@
+# Local environment / credentials
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Python / test / build artifacts
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.egg-info/
+build/
+dist/
+
+# IDE / OS metadata
+.DS_Store
+__MACOSX/
+.idea/
+.vscode/
+
+# Release artifacts
+MANIFEST.sha256
+*.zip
+
+# Private/runtime trading data
+data/tokens/*
+!data/tokens/.gitkeep
+data/logs/*
+!data/logs/.gitkeep
+data/snapshots/*
+!data/snapshots/.gitkeep
+data/profiles/*
+!data/profiles/.gitkeep
+data/runtime/*
+!data/runtime/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Key/certificate material must never enter source control
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Third-party reference material is kept outside source control
+/docs/Schwab_Trader_API_Market_Data_Reference_v5.docx

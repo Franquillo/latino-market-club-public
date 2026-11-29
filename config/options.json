@@ -1,0 +1,27 @@
+{
+  "profile_name": "Intraday 0DTE \u00b7 nearest valid ITM/ATM with one-strike fallback",
+  "strike_count": 40,
+  "allowed_dtes": [
+    0
+  ],
+  "preferred_dte": 0,
+  "target_delta": 0.5,
+  "min_abs_delta": 0.4,
+  "max_abs_delta": 0.62,
+  "min_volume": 100,
+  "target_volume": 3000,
+  "max_spread_dollars": 0.2,
+  "max_spread_percent": 8.0,
+  "max_premium_dollars": 10.0,
+  "max_option_quote_age_seconds": 45,
+  "require_quote_timestamp": true,
+  "minimum_candidate_score": 65.0,
+  "score_weights": {
+    "delta": 0.35,
+    "spread": 0.3,
+    "liquidity": 0.25,
+    "dte": 0.1
+  },
+  "notes": "Try the nearest ITM/ATM strike first. If it fails safety validation, try exactly one strike deeper ITM. Open interest is informational only and does not block or score a trade. Simulation only.",
+  "selection_rule": "CALL: highest strike <= QQQ, then one lower strike if needed. PUT: lowest strike >= QQQ, then one higher strike if needed. Exact strike allowed for both sides."
+}

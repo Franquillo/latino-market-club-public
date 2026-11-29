@@ -1,0 +1,20 @@
+{
+  "enabled": true,
+  "maximum_dte": 7,
+  "minimum_open_interest": 25,
+  "contract_multiplier": 100,
+  "move_fraction": 0.01,
+  "neutral_band_dollars": 5000000,
+  "wall_buffer_atr_multiple": 0.1,
+  "minimum_room_to_wall_atr": 0.35,
+  "hard_filter_enabled": false,
+  "risk_free_rate": 0.04,
+  "dividend_yield": 0.006,
+  "zero_gamma_grid_percent": 0.12,
+  "zero_gamma_step_dollars": 0.25,
+  "gamma_slope_step_dollars": 1.0,
+  "minimum_iv_coverage_for_zero_gamma_percent": 50.0,
+  "notes": "GEX is an open-interest positioning proxy used only for reaction zones, targets, volatility expectations and score modification. It never independently blocks a price-action setup.",
+  "decision_maximum_dte": 7,
+  "dashboard_maximum_dte": 30
+}

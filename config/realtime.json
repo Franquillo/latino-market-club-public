@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "context_refresh_seconds": 60,
+  "decision_debounce_ms": 350,
+  "journal_interval_ms": 2000,
+  "max_equity_quote_age_ms": 2500,
+  "max_option_quote_age_ms": 3500,
+  "stream_stale_seconds": 8,
+  "max_live_candles": 2500,
+  "cockpit_host": "127.0.0.1",
+  "cockpit_port": 8765,
+  "dashboard_port": 8501,
+  "notes": "One persistent Schwab Streamer connection. Event-driven QQQ, chart and selected-option updates; REST is slow context/backfill only. SIMULATED execution remains enforced."
+}
