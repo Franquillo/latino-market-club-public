@@ -1,3 +1,45 @@
+# Agent Trader — Technical release history
+
+This document records code, functionality, architecture, configuration semantics, safety behavior, and verification. It intentionally excludes individual trades, observed P&L, account balances, journal exports, credentials, tokens, recovery keys, and user-specific private settings. Monetary risk limits, if mentioned, are software settings, not actual balances or results.
+
+## Release availability and maintenance policy
+
+- The repository source baseline at the time of this documentation update is v1.8.12.14. Entries for v1.8.12.15, v1.8.12.16, and Data Integrity Hotfix 1 describe inspected standalone packages; their presence in this changelog does not mean their executable code has been published or deployed in this repository.
+- v1.8.12.5 established the managed strategy baseline. v1.8.12.6–v1.8.12.14 were reporting, persistence, startup, provider, and instrumentation fixes, not intended entry/exit strategy changes. The data-provider correction can nevertheless affect the input data observed by the engine. v1.8.12.15 adds independent strategy variants and changes factory risk/sizing defaults; v1.8.12.16 adds backup facilities. The Data Integrity Hotfix intentionally preserves the .15/.16 trading rules.
+- For every future release: record version and release status, affected code/modules, behavioral and configuration changes, migration/storage compatibility, safety implications, test results and limitations, deployment instructions, and whether entries/exits/risk are affected. Keep public and private technical histories aligned; do not copy private-only modules, secrets, journals, personal configuration or financial results to the public repository.
+- The current validation policy is to keep trading logic frozen and separate any data-integrity, infrastructure, or reporting fix from strategy modification. Any proposed trading-rule change must be explicitly identified and approved before implementation.
+- Historical coverage begins with the earliest available documented release, v1.7.0. No separate verified release record was recovered for v1.8.8, v1.8.12.3, or v1.8.12.4. They are not assumed to have been shipped. The original formatting entry was labeled v1.7.7, although the following v1.7.7 setup entry calls the formatting baseline v1.7.6; this inconsistency is preserved explicitly rather than inventing a version or date.
+
+## Data Integrity Hotfix 1 — standalone patch for v1.8.12.15/.16
+
+**Scope: reporting and offline maintenance only. Not a new strategy release.** The app's version stays unchanged.
+
+- `src/lmc_agent_trader/review/package.py`: read historical `config_zlib` and legacy `config_json` rather than selecting placeholder JSON; verify known 16-character hashes against canonical SHA-256; distinguish hash-verified, legacy-unverified, unavailable/corrupt/mismatched payloads. Restore selected entry-context JSON from compressed indicator, market, GEX, option and setup evidence where present, retaining usable legacy fallback and marking conflicting or unavailable fields.
+- `src/lmc_agent_trader/review/v18126_export_policy.py`: include `configurations/evidence_status.json` in the active compact export; retain explicit selected-entry evidence status. The alternate export path also includes configuration evidence status.
+- `scripts/compact_research_db.py`: preserve already compressed bytes and original snapshot/link evidence; stop inferring snapshot identity from timestamps alone; compress legacy raw values only where no packed value exists. Refuse overwriting an existing output, unknown source schema, and row-count mismatches. Stage a new database, validate SQLite integrity/counts, and publish only on success. Existing migration wrapper remains unchanged; installing the hotfix does not run a migration.
+- New optional `scripts/export_all_traders_evidence.py` and `EXPORT_ALL_TRADERS.command`: export raw trade-schema CSVs from Main, Shadow, Tight Protections and Ripster journals using read-only SQLite access. Local IDs stay separate, missing sources are explicitly reported, and the manifest identifies date ranges and availability. This is a supplementary local export, not a replacement for the Review Center or a full independent opportunity-history reconstruction.
+- Installer checks original and patched checksums for the exact .15/.16 builds, creates backups of changed files, refuses an unexpected checksum, and supports repeat installation. Install with all bots stopped; restart normally. No settings, broker credentials, journal rows, package version, strategy decisions, order logic, sizing, exits, protection ladder, or P&L calculation are edited. No new broker orders are introduced.
+- Verification on release copies: 11 existing reporting/storage tests passed on each base, plus three new targeted regression tests on .15 (25 total test executions). Three existing implementation files changed; 184 other original .15 files were byte-identical in comparison. Regression coverage includes repeated compaction, evidence hash recovery, corrupt/missing data, and separate-journal export. Live Schwab and the user's Mac were not tested. Permanently erased evidence cannot be reconstructed. The application installation must be patched separately.
+
+## v1.8.12.16 — Permanent journals and automatic backup utility (standalone package)
+
+- Adds `scripts/journal_backup.py`, `ENABLE_AUTOMATIC_BACKUPS.command`, and `BACKUPS.md`.
+- Opt-in installer places the three local journals in a persistent application-support directory and binds the project configuration to those journals. Main and Shadow share a journal; Tight Protections and Ripster maintain separate journals.
+- Uses the SQLite backup API on separate connections, verifies integrity and records row counts in a backup manifest. The utility creates dated encrypted disk images; a separate recovery key is required to restore them. Default destination is a configurable synced folder; off-device protection depends on sync completing. No credentials or recovery keys are part of version control.
+- macOS LaunchAgent runs the backup on weekdays at 17:15 local Mac time; setup invokes a pre-upgrade snapshot when backup configuration exists. Restore opens the image read-only and writes verified copies to a fresh destination, rather than replacing a running journal.
+- Release, setup, migration, package metadata, dashboard version labels, and related version assertions are updated. A source comparison with .15 confirmed identical trading-engine and strategy implementation files. Backup scheduling and restore were not exercised on a live Mac in this review.
+- No trading logic, strategy rules, risk limits or execution safety change from .15. SIMULATED mode remains enforced.
+
+## v1.8.12.15 — Four-trader paper test (standalone package)
+
+- Main and Shadow remain available; Tight Protections and Ripster add two independently tracked paper variants. Main, Tight and Ripster use the three-contract factory setting and a revised per-trade risk ceiling; Shadow retains its separate two-contract configuration. No actual account values or results are represented here.
+- Main retains the managed strategy baseline, one-open-position rule, tactical entry confirmation, re-entry reset, premium protection and normal profit-lock ladder. Shared risk defaults retain the daily count ceiling, daily/weekly risk controls, and three-consecutive-loss default.
+- Tight Protections (`simulation/tight_protections.py`) reuses the managed entry engine and risk controls but overrides the profit-lock ladder with quarter-R triggers from +1R through +3R and locks one-half R behind each trigger. Uses an independent SQLite journal with the `_tight_protections` filename suffix.
+- Ripster (`simulation/ripster.py`) uses completed ten-minute bars with extended-hours 04:00–19:59 ET input, requiring all ten minute observations and non-stale bars. EMA 5/12 and 34/50 use the bar's high-low midpoint. Implements three named setups: GAP_AND_GO (opening gap above prior close and premarket-high breakout with slow-cloud alignment); CLOUD_PULLBACK (directional fast-cloud pullback and resumption with slow-cloud alignment); GAP_DOWN_CURL (gap-down reclaim of premarket low with rising fast EMA and aligned cloud, prior-close target). Duplicate setup/side/bar entries are suppressed in the separate journal. The Ripster entry start is 09:31 ET.
+- Ripster exits use the underlying invalidation level, applicable level/gap target, or a completed ten-minute close through the fast cloud, subject to inherited base safety exits. Overrides disable managed anti-chase, trend-follow/entry-library, re-entry reset, ratcheting structure, stagnation, defense, profit-lock and fast-profit-protection policies in this independent variant; the main trader is not changed to use these Ripster rules.
+- Realtime service coordinates the four paper engines using shared market context, extended-hours candles, and chain subscriptions for open positions. Remote monitor exposes four histories and live 5- and 15-minute charts. The Main/Shadow review export retains its original journal scope; independent histories require distinct export sources.
+- This is a real functional expansion and change to factory sizing/risk policy, not a reporting-only release. It remains paper-only with no live broker order code.
+
 ## v1.8.12.14 — Schwab provider recovery guard
 
 - Forces BROKER_PROVIDER=schwab during upgrade when valid Schwab credentials are present.
@@ -49,9 +91,31 @@
 - Added compact migration from the richest prior research journal with integrity/count verification.
 - Preserved v1.8.12.5 trading logic unchanged.
 
+## v1.8.12.7 — Concurrent SQLite startup hotfix
+
+- Adds a 30-second SQLite busy timeout and bounded retry/backoff for reporting-index creation while realtime, dashboard and remote console share the journal.
+- Index initialization is an optional optimization: when the schema stays locked, startup continues and future idempotent initialization retries.
+- Regression tests cover persistent locks and locks clearing on retry; corrected editable-install metadata and made realtime/remote console version reporting derive from the package version. CI derives release name from package metadata.
+- No trading behavior changed from v1.8.12.5; retains .6 reporting optimizations.
+
+## v1.8.12.6 — Review Center export reliability
+
+- Range-bounds risk decisions and unlinked events; uses indexes on creation timestamps for strategy signals, risk decisions, agent decisions, market snapshots, paper events and shadow events. Removes redundant sorting ahead of the compact reducer.
+- Decreases ZIP compression level from 9 to 6; adds real Streamlit export progress and `export_timings.json` load/derive/compress/total timing metadata.
+- Adds bounded loading/index/timing regression coverage and a sanitized CI release artifact after supported Python tests.
+- No change to entries, exits, scoring, anti-chase, risk, profit ladder, shadow or safety logic.
+
+## v1.8.12.5 — Managed-entry policy synchronization
+
+- Quarantines FAILED_RETEST_CONTINUATION in managed trading while preserving it in Shadow and research.
+- Same-direction managed re-entry must show a real reset: at least three minutes and 0.35 ATR reset evidence. The final policy sync restricts the new reset behavior to explicit runtime configuration; code and factory defaults are synchronized.
+- Retains 2m-primary/1m-confirmation, 5m structure, session/HTF authority, tactical setup requirement, adaptive anti-chase, one-position management, five-minute cooldown and Green Day Protection.
+- Retains the two-contract factory sizing, 25% premium stop, fast +0.5R within 90 seconds to fee-adjusted breakeven, and +1R/+1.5R/+2R/+2.5R/+3R triggers locking +0.5R/+1R/+1.5R/+2R/+2.5R; fixed target off.
+- This is a strategy-policy release; subsequent .6–.14 work retains this baseline. SIMULATED only.
+
 # v1.8.12.2 — Multi-Day Research History Recovery Hotfix
 
-- Fixed the root cause of the nearly empty Aug. 10→19 compact analysis export: the review-package code could export multiple days correctly, but the installer had migrated the SQLite research journal only from the immediately previous version folder. A downloaded/partially initialized intermediate build could therefore hide the richer cumulative journal still present in an older install.
+- Fixed the root cause of the incomplete multi-day compact analysis export: the review-package code could export multiple days correctly, but the installer had migrated the SQLite research journal only from the immediately previous version folder. A downloaded/partially initialized intermediate build could therefore hide the richer cumulative journal still present in an older install.
 - Database migration now inspects every prior Agent Trader installation and selects the **richest cumulative research journal**, prioritizing distinct recorded trading sessions, then latest trading date and substantive managed/shadow/opportunity history. A noisy one-day database with thousands of snapshots cannot beat a multi-session historical journal.
 - The selected database is copied with SQLite's backup API so WAL state is preserved safely without copying partial sidecar files.
 - Added a regression that recreates the actual failure mode: newest folder has no useful journal, a newer sparse database contains only fresh snapshots, and an older build contains the full multi-session history. Migration must recover the older complete journal.
@@ -67,11 +131,11 @@
 
 # v1.8.12 — Profit Retention & Extreme Bullish Reversal
 
-- Recalibrated the default profit-lock ladder after historical managed-trade counterfactual review. Fast +0.5R-in-90s protection still moves to fee-adjusted breakeven, but once peak progress reaches +1R the new ladder protects approximately 0.5R of maximum giveback: **+1R→+0.5R, +1.5R→+1R, +2R→+1.5R, +2.5R→+2R, +3R→+2.5R**.
+- Recalibrated the default profit-lock ladder to limit giveback after the configured profit-lock trigger. Fast +0.5R-in-90s protection still moves to fee-adjusted breakeven, but once peak progress reaches +1R the new ladder protects approximately 0.5R of maximum giveback: **+1R→+0.5R, +1.5R→+1R, +2R→+1.5R, +2.5R→+2R, +3R→+2.5R**.
 - Added a dedicated **Extreme Bullish Reversal** setup for QQQ capitulation lows. The setup requires extreme 15m RSI + Bollinger excursion + relative-volume climax + 1h lower-Bollinger capitulation context before it can arm.
 - An extreme reading alone never opens a CALL. Countertrend CALL authority is granted only after 1m EMA20/EMA9 recovery, 2m EMA9 recovery, RSI recovery, no fresh low, and a configurable ATR rebound from the capitulation low.
 - While the bullish capitulation watch is active, fresh PUT chasing is blocked until the extreme resolves or bullish reversal confirmation occurs.
-- The reversal authority is intentionally **one-sided**. Historical QQQ testing did not support mirroring overbought 1h/Bollinger extremes into automatic PUT fades, so no symmetric bearish reversal rule was added.
+- The reversal authority is intentionally **one-sided**. Overbought 1h/Bollinger extremes do not authorize automatic PUT fades; no symmetric bearish reversal rule was added.
 - Exposed reversal thresholds in Configuration Center and added higher-timeframe Bollinger/RVOL fields to Context v2 for transparent diagnostics.
 - Migration from older builds intentionally applies the approved v1.8.12 profit ladder and reversal defaults rather than restoring the looser prior ladder.
 - Preserved the 25% emergency premium stop, two-contract sizing, Green Day Protection, same-direction re-entry reset, Schwab Streamer/data-defense architecture, Review Center behavior, and SIMULATED-only execution.
@@ -83,8 +147,8 @@
 - Added a default 30-minute max age for 5m higher-low/lower-high entry authority. Older pivots remain context but no longer anchor new entry/invalidation logic or newly armed paper structure exits.
 - Added a default 90/100 raw directional-entry floor inside neutral RANGE regimes.
 - Capped reported RANGE directional confidence at 79/100 and removed STRONG CALL/PUT labeling inside RANGE while preserving raw alignment scores in research evidence.
-- Audited Aug. 19 data-degradation evidence: 33 transient detections, 32 explicit recoveries, and zero DATA_DEFENSE_ACTIVATED events. Existing data-safety thresholds remain unchanged.
-- Added regression coverage for Aug. 19 sticky-bear release, stale 5m pivots, RANGE entry floor/confidence cap, and stale paper structure arming.
+- Reviewed data-degradation recovery behavior. Existing data-safety thresholds remain unchanged.
+- Added regression coverage for sticky-bear release, stale 5m pivots, RANGE entry floor/confidence cap, and stale paper structure arming.
 - Preserved profit-locks, 25% emergency premium stop, two-contract sizing, Green Day Protection, Schwab Streamer architecture, Review Center date behavior, and SIMULATED-only execution.
 
 # v1.8.10 — Review Center Date Persistence Fix
@@ -109,7 +173,7 @@
 - Protected breakeven trades that finish slightly red only inside their actual round-trip fee envelope are now **NEUTRAL** for the consecutive-loss shutdown instead of counting as failed trades.
 - Re-entry protection is now **same-direction across tactical setup names**. Switching from `FAILED_RETEST_CONTINUATION` to `BREAKOUT_RETEST` no longer bypasses the reset requirement.
 - A same-direction re-entry becomes eligible only after the directional thesis clears or the tactical trigger genuinely disappears into an ARMED/no-trigger state and later re-triggers.
-- Added a continuation-specific **5m/15m exhaustion veto** (default PUT thresholds: 5m RSI <=25 and 15m RSI <=20; symmetric CALL thresholds >=75 / >=80). `FAILED_RETEST_CONTINUATION` is only vetoed by this durable exhaustion rule when 2m is also extreme, preserving genuine failed-retest entries like Aug. 18 trade 45.
+- Added a continuation-specific **5m/15m exhaustion veto** (default PUT thresholds: 5m RSI <=25 and 15m RSI <=20; symmetric CALL thresholds >=75 / >=80). `FAILED_RETEST_CONTINUATION` is only vetoed by this durable exhaustion rule when 2m is also extreme, preserving qualifying failed-retest entries.
 - Continuation setups no longer receive a blanket exemption from the session-high/session-low anti-chase veto merely because their setup name contains a retest.
 - Added regression tests for fee-only protected breakevens, real losses after breakeven protection, cross-setup re-entry blocking, tactical-reset release, and higher-timeframe continuation exhaustion.
 - Preserved the 2m-primary/1m-confirmation hierarchy, two-contract sizing, 25% emergency premium stop, profit-lock ladder, Schwab Streamer architecture, and SIMULATED-only execution.
@@ -128,7 +192,7 @@
 - Made **2m** the primary fast execution timeframe; 5m structure/regime stays authoritative and 1m becomes timing/confirmation rather than a standalone entry veto.
 - Reworked anti-chase to require 2m exhaustion confirmed by 1m. Confirmed tactical resets inside strong directional regimes now receive a default **1.0 ATR** extension allowance and higher RSI thresholds (**2m 80 / 1m 75**) before a hard veto.
 - Preserved the day-extreme veto for entries that have not demonstrated a genuine pullback/retest reset.
-- Added **Green Day Protection**: after +$300 realized day P&L or a 3R winner, three losing trades since the realized P&L high-water mark stop new entries; small winners do not reset that count unless a new daily P&L peak is made.
+- Added **Green Day Protection**: after the configured day-P&L activation threshold or a 3R winner, three losing trades since the realized P&L high-water mark stop new entries; small winners do not reset that count unless a new daily P&L peak is made.
 - Added a default **30% realized peak-P&L giveback** circuit breaker.
 - Added Configuration Center controls for all new anti-chase and Green Day thresholds.
 - Kept raw shadow unlimited and added `08b_managed_compatible_shadow.csv`, a one-position/cooldown/daily-risk/Green-Day counterfactual with anti-chase intentionally omitted.
@@ -152,7 +216,7 @@
 - Changed opposing monthly/weekly/daily/4h context from an absolute veto to a score/caution penalty once both session context and 5m/2m/1m execution context are clearly aligned with the trade.
 - Default intraday override now requires aligned session score **+25** and aligned execution score **+25**; the normal higher-timeframe countertrend floor remains **-45**.
 - Added execution confirmation to the override, preventing a strong session score alone from bypassing higher-timeframe opposition.
-- Added regression coverage for the August 11 bearish trend-day profile, hostile-HTF/mixed-execution false reversals, and strong-execution/weak-session false reversals.
+- Added regression coverage for a bearish trend-day profile, hostile-HTF/mixed-execution false reversals, and strong-execution/weak-session false reversals.
 - Full automated suite passes with **189 tests**.
 - Preserved tactical-trigger requirements, anti-chase, contract safety, 5-minute cooldown, same-setup reset, daily loss controls, position sizing, stops, profit locks, Streamer behavior and SIMULATED-only execution.
 - Live Schwab order execution remains absent and locked.
@@ -213,11 +277,11 @@
 - No trading logic, risk controls, Schwab streaming, token lifecycle, review-package data or simulated-fill behavior changed.
 - Live Schwab order execution remains absent and locked.
 
-# v1.7.7 — Human-Readable Formatting Standard
+# v1.7.6 / v1.7.7 — Human-Readable Formatting Standard (historical version label inconsistent)
 
 - Added a centralized formatting module for dates, date-times, money, percentages, scores, R multiples, quantities and durations.
-- Standardized user-facing dates as `August 9 2026` and date-times as `August 9 2026 · 1:58 PM ET`.
-- Standardized currency as `$157.46`, `-$43.29`, or `+$75.40` where an explicit P&L sign is useful.
+- Standardized user-facing dates as month-day-year and date-times with Eastern-time labels.
+- Standardized currency precision and explicit positive/negative signs where useful.
 - Applied consistent formatting to dashboard tables, Research Lab, mobile Remote Console, charts and generated HTML review reports.
 - Replaced numeric custom-range date inputs with human-readable date selectors.
 - Kept raw CSV/JSON evidence, database values and review ZIP filenames machine-friendly and fully precise.
