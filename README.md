@@ -1,151 +1,120 @@
-# Latino Market Club — Agent Trader v1.8.12.14
+# Latino Market Club — Agent Trader (public edition)
 
-Event-driven QQQ options paper-trading engine using Schwab streaming market data. Live broker order execution remains locked and no order-placement code is included.
+**Published source baseline: v1.8.12.14** · **SIMULATED only** · **Proprietary, all rights reserved**
 
-## What changed in v1.8.12.14
+This public edition is a selected, sanitized Agent Trader snapshot, not the private development repository. The published executable source is .14. Later functionality (four paper-trader variants in .15, optional backups in .16, and the single-install data-integrity update in .17) is documented for release-history context only; those executables and installation packages have not been published here. Do not assume later commands, features or fixes are included in this checkout.
 
-- Fixes an upgrade bug where a packaged/default `BROKER_PROVIDER=mock` could survive migration even after valid Schwab credentials were recovered.
-- Normal realtime startup now fails closed unless the configured market-data provider is Schwab. MockBroker remains available only through an explicit developer/test `--mock` launch.
-- Keeps execution SIMULATED and live orders locked.
-- Retains the v1.8.12.13 research-journal instrumentation repairs.
-- No trading strategy, setup, score, stop, profit ladder, entry or exit logic changed.
+### Install the public v1.8.12.14 edition
 
-## v1.8.12.13 research journal instrumentation
+1. Obtain the approved v1.8.12.14 package or use this repository's source at the verified .14 commit. Review its README, dependencies and manifest where supplied.
+2. Stop any existing installation, make a backup, and follow the package's `SETUP_AND_START.command` workflow. Its historical installer bootstraps the local environment and attempts to recover the richest journal; it is not the later checksum-protected .17 in-place updater. Review migration behavior and retain original files before proceeding.
+3. Use your own authorized Schwab credentials; verify SIMULATED mode and the Schwab provider. If the normal realtime launcher reports mock data, failed recovery or incomplete credentials, stop and investigate. MockBroker is reserved for explicit developer/tests. 
+4. Use `START_AGENT_TRADER.command` on subsequent sessions. Public .14 contains Main and Shadow research, not the later four-trader setup.
 
-- Fixes empty Review Center `strategy_signals` evidence by journaling each durable realtime AgentDecision into the signal channel.
-- Fixes empty `risk_decisions` evidence by persisting every managed-entry RiskGovernor approval/rejection with the actual evaluation timestamp.
-- Fixes the stale realtime dashboard version label.
-- Adds regression tests for both instrumentation paths.
-- No trading logic, scoring, entry, exit, stop, profit ladder or risk thresholds changed.
+The latest private build is not offered as a public download. Request any additional version or permission from the repository owner; public visibility does not mean open-source licensing, permission to redistribute, or access to the private project.
 
-## v1.8.12.12 recovery dependency bootstrap fix
+## What Agent Trader does
 
-- Fixes recovery startup ordering: the release virtualenv and dependencies are installed before historical migration runs.
-- Historical migration explicitly prefers `.venv/bin/python`, preventing missing-package failures such as `ModuleNotFoundError: pandas`.
-- Keeps the hard verified-recovery gate and compactor compile guard.
-- No trading logic changes.
+Agent Trader is a Python-based event-driven QQQ long-call/long-put **paper-trading and research application**. It combines a persistent Schwab streaming market-data connection with REST/context refresh, multi-timeframe candles, market-structure analysis, named tactical setups, a risk governor, simulated position management and a local SQLite research journal. It never submits live broker orders in the documented builds.
 
-## v1.8.12.11 compactor syntax repair
+- Desktop Streamlit dashboard: configuration, market context, diagnostics, risk, position management, research, Review Center and exports.
+- Mobile Remote Console: a monitoring-only viewer for live state, activity, histories and connection health; it cannot place or close broker orders.
+- Multi-timeframe context: session/higher-timeframe direction and 5m structure, with 2m primary fast execution and 1m confirmation/timing in the managed strategy.
+- Named tactical setups include EMA pullback, VWAP reclaim/rejection, breakout retest, opening-range retest, squeeze release, higher-timeframe level rejection, and the separately confirmed bullish capitulation reversal. Failed Retest Continuation remains a research setup under the .5 managed policy.
+- Context, market structure, relative volume, volatility, intermarket data and GEX are inputs to analysis; an isolated indicator does not guarantee entry.
+- Risk protections include quote/spread checks, position and daily ceilings, cooldown, same-direction reset, emergency premium stop, fast profit protection, profit locks, defensive management and manual emergency stop. All settings are software controls, not actual account balances or financial results.
+- Paper fills generally use ask-to-enter and bid-to-exit; the model is not a guarantee of real fills, liquidity, fees or execution.
 
-- Fixes a packaging/source-generation defect in `compact_research_db.py` where literal `\\n` characters made the migration script invalid Python on macOS.
-- Adds a CI compile check for the compactor so this exact failure cannot ship again.
-- Retains the v1.8.12.10 hard recovery gate and verified historical-count checks.
-- No trading logic changes.
+## Architecture
 
-## v1.8.12.10 hard historical recovery gate
+```text
+Schwab Streamer + authorized REST market data
+                    |
+           Persistent realtime engine
+                    |
+       Candle/context + decision and risk
+                    |
+       Paper execution + local SQLite journal
+                    |
+       Local realtime state / research records
+             |                    |
+     Remote Console          Streamlit desktop
+     127.0.0.1:8765          127.0.0.1:8501
+             |
+     Optional private Tailscale access
+```
 
-- Historical recovery is now a hard startup gate: the app will not launch on an empty/incomplete journal while a richer prior journal exists.
-- Migration failures are no longer swallowed by `SETUP_AND_START.command`.
-- Recovery verifies sessions, managed trades, shadow trades, opportunities and snapshots against the selected source before startup.
-- Large compactions print row-count progress so a 99 GiB recovery no longer looks frozen.
-- Fixed the stale `v1.8.12.2 REALTIME STREAMER` UI label.
-- Keeps the v1.8.12.8 compact/lossless storage architecture and v1.8.12.5 trading logic unchanged.
+Closing a browser does not stop the engine. Stop the Terminal running the realtime suite and verify that all processes are stopped before maintenance. Keep market-data collection separate from any future live-order functionality.
 
-## v1.8.12.9 migration recovery repair
+## Environment and setup
 
-- Fixes the migration guard that allowed an already-initialized but empty destination database to bypass historical recovery.
-- Every startup now compares the current journal with all prior Agent Trader journals and repairs it from the richest cumulative source when the current journal is less complete.
-- A pre-repair backup of the destination journal is kept before replacement.
-- Reuses the v1.8.12.8 lossless compact-storage migration; no trading logic changes.
+- macOS is the documented desktop workflow; Python 3.11–3.13, with Python 3.12 a practical supported choice. The release bootstrap creates a project-local virtual environment and installs the dependencies in [requirements.txt](requirements.txt). Third-party packages remain under their own licenses.
+- Python/Streamlit plus pandas, Plotly, SQLite, Schwab-py and optional Tailscale underpin the application. Authorize your own Schwab developer app using the official Schwab portal and local credential workflow. Copy the example environment only as directed by the installer; never upload real credentials, account identifiers or OAuth tokens.
+- Always stop every engine and collector outside market hours, ensure no positions remain open, and make a verified backup of local configuration and SQLite journals (including relevant WAL sidecars). Never overwrite the only copy of historical data.
+- Daily startup: run `START_AGENT_TRADER.command`. Do not use the legacy `RUN_PAPER_TRADER.command` as the normal realtime entry point. Confirm provider is Schwab, mode is SIMULATED, live-order lock is active, and data health is current. If authentication or data health fails, investigate rather than bypassing protections.
+- Optional phone monitoring: install and configure Tailscale on your Mac and phone; run `ENABLE_IPHONE_ACCESS.command`, open the private HTTPS console in Safari and optionally add it to the Home Screen. Use `CHECK_IPHONE_ACCESS.command` or `DISABLE_IPHONE_ACCESS.command` as needed. Do not enable public Funnel; limit tailnet access to trusted users.
 
-## v1.8.12.8 lightweight storage release
+## Schwab authorization and connection lifecycle
 
-### Lightweight lossless research storage
+Use the dashboard's Controls & connections → REAUTHORIZE SCHWAB action, or the local `REAUTHORIZE_SCHWAB.command`, with the account owner controlling approval. Stop/coordinate the realtime engine and perform reauthorization outside market hours. The workflow verifies renewal using read-only QQQ data; never expose the authorization code or token. Use CHECK AUTH / `CHECK_SCHWAB_AUTH.command` afterward. An expired, invalid or rejected refresh token is a reason to reauthorize, not to force the engine to run. See [token lifecycle documentation](docs/SCHWAB_TOKEN_LIFECYCLE.md).
 
-- Eliminates the byte-for-byte duplicate full market snapshot previously stored in every `opportunity_records` row.
-- Stores the canonical full market snapshot once using zlib compression while preserving transparent access for research tools.
-- Stores large GEX, configuration, market-context, indicator, setup-assessment and option evidence losslessly in compressed columns instead of repeated plain JSON.
-- New opportunities reference their canonical market snapshot by ID/timestamp rather than copying ~150 KB every engine cycle.
-- Upgrade migration builds a compact v1.8.12.8 database from the richest prior journal instead of blindly copying a huge legacy SQLite file.
-- The migration preserves managed trades, shadow trades, opportunities, market snapshots, IDs, outcomes, events, configuration evidence and full snapshot/GEX payloads.
-- Historical source folders are never modified; the old journal remains the rollback copy until the user validates the new build.
-- **No trading strategy, scoring, entry, exit, stop, profit ladder, session/HTF authority, anti-chase, contract-selection or SIMULATED-only behavior changed.**
+## Research data and configuration
 
-## v1.8.12.7 SQLite startup hotfix
+Store private settings and journals locally. Review Center supports Eastern trading-date ranges and compact ZIP export, separating managed and Shadow research. Evidence can include entries, decisions, marks, events, post-exit quotes, configuration hashes, opportunity classifications and health diagnostics. A missing value is not zero, and a simulated result is not a broker transaction. Export data only into explicitly authorized private locations. Do not publish journals, exports, personal configurations or account information to GitHub.
 
-### Concurrent SQLite startup hotfix
+| Area | Location / document |
+| --- | --- |
+| Review and configuration | Desktop `app.py`, `config/` and local Review Center |
+| Engine and strategies | `src/` and `scripts/` |
+| Tests / release tooling | `tests/`, `scripts/build_release.py` |
+| Technical chronology | [CHANGELOG.md](CHANGELOG.md) |
+| Realtime architecture | [REALTIME_ARCHITECTURE.md](docs/REALTIME_ARCHITECTURE.md) |
+| Safety and disclosure | [SECURITY.md](SECURITY.md) |
+| Software rights | [LICENSE.md](LICENSE.md) |
 
-- Fixed the `sqlite3.OperationalError: database is locked` crash exposed by v1.8.12.6 when the realtime engine, Remote Console and Streamlit dashboard initialize the same migrated SQLite journal at nearly the same time.
-- Review-index creation now waits for short-lived SQLite writers with a 30-second `busy_timeout` and bounded retry/backoff.
-- Reporting indexes remain a performance optimization only: if another process retains the schema lock through every retry, startup continues instead of crashing the app; a later process/startup retries the idempotent index creation.
-- Added regression coverage for persistent schema locking and for a lock that clears on retry.
-- Corrected stale package metadata so editable installs identify the app as `lmc-agent-trader 1.8.12.7` rather than `1.8.12.2`.
-- Realtime state and Remote Console now use the package version instead of stale hard-coded `1.8.12.2` strings.
-- **No trading strategy, scoring, entry, exit, stop, profit ladder, session/HTF authority, anti-chase, contract-selection or SIMULATED-only behavior changed.**
+## Testing and engineering policy
 
-## v1.8.12.6 Review Center improvements retained
+Use local/synthetic fixtures, then version-specific automated and adversarial tests; do not use personal trade journals or broker credentials as repository fixtures. From the repository root with the relevant environment installed, `python -m pytest` runs the suite. See the specific release's changelog and evidence for test results; a passing historical suite is not an independent security audit or validation against a live broker.
 
-- Review Center package generation keeps large reporting reads bounded to the selected date range instead of scanning the lifetime `risk_decisions` table and all unlinked paper events.
-- Persistent reporting indexes accelerate strategy signals, risk decisions, agent decisions, market snapshots, paper events and shadow events.
-- Duplicate opportunity sorting was removed.
-- Compact ZIP compression uses level 6 instead of level 9 to reduce CPU time.
-- Package generation reports real progress stages instead of only an indefinite spinner.
-- Every generated package includes `export_timings.json` with phase timings and row counts for diagnosis.
+Separate data, infrastructure, security and reporting fixes from strategy changes. Current validation freezes trading rules unless the owner explicitly approves a new strategy experiment. Document version, tested scope, exact source reference, package checksums, compatibility, limitations, and entry/exit/risk impact for each change. Never infer profitability from code releases.
 
-## v1.8.12.5 trading logic retained
+## License and disclaimer
 
-- `FAILED_RETEST_CONTINUATION` remains quarantined from managed entries while remaining available for shadow/research analysis.
-- Same-direction managed re-entry requires the v1.8.12.5 reset policy.
-- Session/higher-timeframe authority, tactical-trigger confirmation, anti-chase protection, Green Day Protection, one-position-at-a-time management and managed cooldown remain active.
-- The **25% emergency premium stop** remains unchanged.
-- Fast moves reaching **+0.5R within 90 seconds** still protect fee-adjusted breakeven.
-- The profit-lock ladder remains **+1R→+0.5R, +1.5R→+1R, +2R→+1.5R, +2.5R→+2R, +3R→+2.5R** with no fixed profit target.
-- Live broker order execution remains absent and locked.
+This is proprietary software, not an open-source grant. See [LICENSE.md](LICENSE.md) for the existing rights and authorization policy. See [SECURITY.md](SECURITY.md) for safe handling and reporting. This application is for paper-trading research and education, not a brokerage service, investment recommendation, or assurance of performance. Real-market execution would require separately reviewed code and safeguards.
 
-## Current research status
+## Development history
 
-v1.8.12.8 is the active operational build, with **v1.8.12.5 trading logic unchanged**. Strategy-validation results therefore remain comparable across the v1.8.12.6/.7 operational hotfixes.
+The earliest available technical release record is v1.7.0. See [CHANGELOG.md](CHANGELOG.md) for the detailed chronology, configuration semantics, affected components and regression evidence. Historical release numbers are not proof that an installer or source snapshot exists for every number; undocumented or mismatched versions must not be reconstructed or silently relabeled.
 
-## Install or upgrade on Mac
+| Version(s) | Technical milestone |
+| --- | --- |
+| v1.7.0–v1.7.2 | Mobile Remote Console and private tailnet HTTPS access; unified desktop layout, health and rejection diagnostics. |
+| v1.7.3 | Managed paper execution and separate unlimited Shadow research, simulated bid/ask fills, episode deduplication, managed risk and cooldown. |
+| v1.7.4 | Read-only OAuth lifecycle inspection, reauthorization, token recovery and engine coordination. |
+| v1.7.5 | Complete date-range Review Center packages, lifecycle evidence, configuration hashes and schema manifest. |
+| v1.7.6/v1.7.7 | Human-readable display formatting (historical label inconsistent); stable temporary locations and SQLite parent recovery. |
+| v1.7.8 | SQLite connection lifecycle and file-descriptor reliability. |
+| v1.8.0 | Named tactical entry triggers, adaptive anti-chase, data-defense hysteresis, fast profit protection and post-exit evidence. |
+| v1.8.1 | Malformed and non-finite data defenses, quote/risk validation, adversarial tests and mobile web hardening. |
+| v1.8.2 | Quality-first session-direction authority, tactical setup constraints, quote freshness and daily loss-streak policy. |
+| v1.8.3 | Intraday trend-day authority rebalance with execution confirmation. |
+| v1.8.4 | Explicit Schwab reauthorization controls and coordinated recovery. |
+| v1.8.5 | 2m execution authority, adaptive anti-chase, Green Day Protection and managed-compatible Shadow analysis. |
+| v1.8.6 | Schwab OAuth denial handling and honest connection state; exact version metadata is not independently confirmed by the historical candidate branch. |
+| v1.8.7 | Cross-setup same-direction re-entry guard, exhaustion vetoes and fee-only breakeven classification. |
+| v1.8.9–v1.8.10 | Custom Review Center date-range controls and persistence. |
+| v1.8.11 | Adaptive thesis release, stale-pivot limits and RANGE discipline. |
+| v1.8.12 | Profit-retention ladder and separately confirmed Extreme Bullish Reversal. |
+| v1.8.12.1 | Installer credential/token recovery across prior installations; independent OAuth state. |
+| v1.8.12.2 | Multi-session historical journal recovery and range export verification. |
+| v1.8.12.3 | Verified historical branch: union/deduplication of journals and stricter managed-entry selectivity; no original installer recovered. |
+| v1.8.12.5 | Managed-entry policy sync; Failed Retest Continuation retained in research, quarantined in managed entries; minimum reset evidence. |
+| v1.8.12.6–v1.8.12.7 | Reporting performance, bounded queries, ZIP timing, optional indexes and lock-tolerant concurrent startup. |
+| v1.8.12.8–v1.8.12.12 | zlib-compressed evidence, recovery repair, verified startup gate, compactor syntax repair and dependency ordering. |
+| v1.8.12.13–v1.8.12.14 | Signal/risk instrumentation and provider fail-closed startup; no intended strategy-rule change. |
+| v1.8.12.15 | Four paper-trader variants, separate independent journals, extended-hour cloud context and revised factory sizing/risk settings. |
+| v1.8.12.16 | Opt-in permanent journals and encrypted automatic backup/restore. |
+| Data Integrity Hotfix 1 | Restores available compressed historical configuration and selected entry context; protects stored evidence during offline compaction; adds four-trader read-only export. |
+| v1.8.12.17 | Unified single-install package containing .16 backup utility and Data Integrity Hotfix 1; existing settings and trading rules unchanged. |
 
-1. Stop the previous Agent Trader Terminal with **Control+C**.
-2. Unzip `latino-market-club-agent-trader-v1.8.12.8.zip` beside the previous version folder.
-3. Double-click `SETUP_AND_START.command`.
-4. If macOS blocks it, right-click the file and choose **Open**.
-5. Setup migrates `.env`, the Schwab token, database, open paper position, journal, profiles and configuration from the previous installation.
-6. Confirm the local Remote Console opens at `http://127.0.0.1:8765` and the desktop dashboard opens at `http://127.0.0.1:8501`.
-7. Open **Paper trader → Review Center** and generate the desired compact analysis package.
-
-The previous folder is not modified.
-
-## Configure iPhone access
-
-Tailscale must already be installed and signed into the same account on the Mac and iPhone.
-
-1. Start Agent Trader.
-2. Double-click `ENABLE_IPHONE_ACCESS.command`.
-3. Copy the **Main mobile console** URL printed in Terminal.
-4. On the iPhone, connect Tailscale and open that URL in Safari.
-5. In Safari, tap **Share → Add to Home Screen** for the app-style layout.
-6. In the Remote Console, open **More → Enable alerts** to allow trade and health notifications while the web app is active.
-
-Run `CHECK_IPHONE_ACCESS.command` to see current URLs and service status. Run `DISABLE_IPHONE_ACCESS.command` to remove only the Agent Trader Tailscale Serve configuration.
-
-## Schwab authorization maintenance
-
-When the app shows **AUTH RENEW SOON** or **REAUTHORIZE NOW**:
-
-1. Wait until after market hours.
-2. Open **Controls & connections** and click **REAUTHORIZE SCHWAB**.
-3. Complete the Schwab browser authorization flow.
-4. The workflow pauses the realtime engine, validates the renewed token with a read-only QQQ quote and restarts automatically.
-5. Return to the dashboard and click **CHECK AUTH**; status should become **AUTH HEALTHY**.
-
-`REAUTHORIZE_SCHWAB.command` remains available as the manual fallback.
-
-## Daily startup
-
-After installation, use:
-
-`START_AGENT_TRADER.command`
-
-Do not use `RUN_PAPER_TRADER.command`; that is the protected legacy polling engine.
-
-## Safety
-
-- `TRADING_MODE=SIMULATED`
-- Live execution locked
-- One persistent Schwab Streamer connection
-- Manual kill switch reserved for emergencies
-- Temporary data degradation uses defensive management instead of automatically latching the kill switch
-- Remote Console is monitoring-only; it cannot place or close broker orders
+No separate verified release was recovered for v1.8.8 or v1.8.12.4 (the .4-named candidate contains .2 version metadata). The original .6–.14 operational cohort retains the .5 managed-policy baseline; reporting/provider/input changes can still affect observed results. The .15 introduction of independent variants and new factory sizing is a genuine functional change, not just reporting. Past performance is not proof of future performance or causal evidence that a release improved returns.
